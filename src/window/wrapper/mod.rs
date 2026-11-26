@@ -752,6 +752,7 @@ impl WinitWindowWrapper {
     }
 
     pub fn handle_focus_lost(&mut self, window_id: WindowId) {
+        self.keyboard_manager.reset_modifiers();
         let Some(route) = self.routes.get(&window_id) else {
             return;
         };
@@ -760,6 +761,7 @@ impl WinitWindowWrapper {
     }
 
     pub fn handle_focus_gained(&mut self, window_id: WindowId) {
+        self.keyboard_manager.reset_modifiers();
         {
             let Some(route) = self.routes.get(&window_id) else {
                 return;

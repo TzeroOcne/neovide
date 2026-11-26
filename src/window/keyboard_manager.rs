@@ -50,6 +50,14 @@ impl KeyboardManager {
     #[cfg(target_os = "macos")]
     pub fn current_modifiers(&self) -> Modifiers { self.modifiers }
 
+    /// Drop the cached modifier state after a focus change. The release of a modifier
+    /// involved in the focus switch (for example Alt during Alt-Tab) can be lost, leaving
+    /// the next key or click formatted with a stale modifier.
+    pub fn reset_modifiers(&mut self) {
+        self.modifiers = Modifiers::default();
+        self.meta_is_pressed = false;
+    }
+
     pub fn handle_event(&mut self, event: &WindowEvent, neovim_handler: &NeovimHandler) {
         match event {
             WindowEvent::KeyboardInput { event: key_event, is_synthetic: false, .. }
@@ -376,3 +384,25 @@ fn get_special_key(key_event: &KeyEvent) -> Option<&str> {
 // avoid confusing users who have a post-2017 keyboard and are not aware of this
 // history, it is probably best to refer to this physical key as the 'option'
 // key, and not as the 'alt' key.
+
+#[cfg(test)]
+mod tests {
+    use std::sync::Arc;
+
+    use winit::keyboard::ModifiersState;
+
+    use super::KeyboardManager;
+    use crate::settings::Settings;
+
+    #[test]
+    fn reset_modifiers_clears_alt() {
+        let mut manager = KeyboardManager::new(Arc::new(Settings::new()));
+        manager.modifiers = ModifiersState::ALT.into();
+        manager.meta_is_pressed = true;
+
+        manager.reset_modifiers();
+
+        assert_eq!(manager.modifiers.state(), ModifiersState::empty());
+        assert!(!manager.meta_is_pressed);
+    }
+}
